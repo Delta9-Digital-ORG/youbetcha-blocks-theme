@@ -286,3 +286,58 @@ document.addEventListener('DOMContentLoaded', () => {
 		tick(startDelay);
 	});
 });
+
+// Product-page review cards (.yb-reviews__list): quotes clamp to 5 lines in
+// CSS; add a Read more / Show less toggle to the ones that actually overflow.
+(() => {
+	const lists = document.querySelectorAll('.yb-reviews .yb-reviews__list');
+	if (!lists.length) return;
+
+	let count = 0;
+
+	const setup = (card) => {
+		const quote = card.querySelector('.yb-review__quote');
+		if (!quote || card.querySelector('.yb-review__toggle')) return;
+		if (quote.scrollHeight <= quote.clientHeight + 1) return; // Not clamped.
+
+		if (!quote.id) {
+			count += 1;
+			quote.id = `yb-review-quote-${count}`;
+		}
+
+		const btn = document.createElement('button');
+		btn.type = 'button';
+		btn.className = 'yb-review__toggle';
+		btn.setAttribute('aria-controls', quote.id);
+		btn.setAttribute('aria-expanded', 'false');
+		btn.textContent = 'Read more';
+		btn.addEventListener('click', () => {
+			const open = card.classList.toggle('is-expanded');
+			btn.setAttribute('aria-expanded', String(open));
+			btn.textContent = open ? 'Show less' : 'Read more';
+		});
+		quote.after(btn);
+	};
+
+	const run = () => lists.forEach((list) => {
+		list.querySelectorAll(':scope > .yb-review').forEach(setup);
+	});
+
+	if (document.fonts?.ready) {
+		document.fonts.ready.then(run);
+	} else {
+		run();
+	}
+
+	// A quote can start or stop overflowing when the width changes.
+	let timer;
+	window.addEventListener('resize', () => {
+		clearTimeout(timer);
+		timer = setTimeout(() => {
+			document
+				.querySelectorAll('.yb-reviews .yb-review:not(.is-expanded) .yb-review__toggle')
+				.forEach((btn) => btn.remove());
+			run();
+		}, 200);
+	}, { passive: true });
+})();
