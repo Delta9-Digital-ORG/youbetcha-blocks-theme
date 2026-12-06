@@ -68,8 +68,9 @@
 	.yb-reviews__list {
 		display: grid;
 		gap: var(--wp--preset--spacing--60);
+		// Top-aligned, and every card fills its equal-width column so the
+		// gaps between cards are identical however long each review is.
 		align-items: self-start;
-		justify-items: center;
 
 		> .yb-review {
 			margin: 0;
