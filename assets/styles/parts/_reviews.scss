@@ -65,12 +65,25 @@
 
 	// Product pages: every review showing at once, three across then the
 	// rest centered beneath (a 6-track grid where each review spans two).
+	// Centered heading over the product-page grid.
+	.yb-reviews__title:has(+ .yb-reviews__list) {
+		text-align: center;
+	}
+
 	.yb-reviews__list {
 		display: grid;
 		gap: var(--wp--preset--spacing--60);
+		align-items: center;
 
+		// Each review is centered in its card: stars, quote and name.
 		> .yb-review {
 			margin: 0;
+			align-items: center;
+			text-align: center;
+
+			.yb-review__stars img {
+				margin-inline: auto;
+			}
 		}
 
 		@media (min-width: 782px) {
