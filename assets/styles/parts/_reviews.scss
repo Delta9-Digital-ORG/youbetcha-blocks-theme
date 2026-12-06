@@ -68,12 +68,59 @@
 	.yb-reviews__list {
 		display: grid;
 		gap: var(--wp--preset--spacing--60);
-		// Top-aligned, and every card fills its equal-width column so the
-		// gaps between cards are identical however long each review is.
-		align-items: self-start;
+		// Cards fill equal-width columns (equal gaps) and stretch to the
+		// tallest card in their row (equal heights).
+		align-items: stretch;
 
 		> .yb-review {
 			margin: 0;
+			background: rgb(255 255 255 / 0.06);
+			border-radius: 14px;
+			padding: var(--wp--preset--spacing--50, 32px);
+			box-sizing: border-box;
+		}
+
+		// Long quotes clamp to 5 lines; the script adds a Read more toggle
+		// to the ones that actually overflow. Clamping is visual only, so
+		// screen readers still get the whole quote.
+		.yb-review__quote {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 5;
+			line-clamp: 5;
+			overflow: hidden;
+		}
+
+		.yb-review.is-expanded .yb-review__quote {
+			display: block;
+			-webkit-line-clamp: unset;
+			line-clamp: unset;
+			overflow: visible;
+		}
+
+		// Names pinned to the bottom so they line up across a row.
+		.yb-review__author {
+			margin-top: auto;
+		}
+
+		.yb-review__toggle {
+			align-self: flex-start;
+			background: none;
+			border: 0;
+			padding: 0;
+			color: inherit;
+			font: inherit;
+			font-size: 14px;
+			font-weight: 600;
+			text-decoration: underline;
+			text-underline-offset: 3px;
+			cursor: pointer;
+
+			&:focus-visible {
+				outline: 2px solid var(--wp--preset--color--burnt-sienna);
+				outline-offset: 3px;
+				border-radius: 2px;
+			}
 		}
 
 		@media (min-width: 782px) {
@@ -86,6 +133,11 @@
 			// A last row of two starts one track in, so it sits centered.
 			> .yb-review:nth-child(3n + 1):nth-last-child(2) {
 				grid-column: 2 / span 2;
+			}
+
+			// A last row of one sits in the middle two tracks.
+			> .yb-review:nth-child(3n + 1):last-child {
+				grid-column: 3 / span 2;
 			}
 		}
 	}
