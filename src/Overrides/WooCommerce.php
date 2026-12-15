@@ -29,25 +29,26 @@ class WooCommerce implements ServiceInterface
 		\add_filter('use_block_editor_for_post_type', [$this, 'restored_activate_gutenberg_product'], 10, 2);
 		\add_filter('woocommerce_taxonomy_args_product_cat', [$this, 'restored_enable_taxonomy_rest']);
 		\add_filter('taxonomy_template_hierarchy', [$this, 'inheritAncestorCategoryTemplate']);
-		\add_action('woocommerce_product_options_general_product_data', [$this, 'custom_product_description_text_field']);
-		\add_action('woocommerce_admin_process_product_object', [$this, 'custom_product_description_text_field_save'], 10, 1);
-		\add_action('woocommerce_product_options_general_product_data', [$this, 'custom_product_ingredients_text_field']);
-		\add_action('woocommerce_admin_process_product_object', [$this, 'custom_product_ingredients_text_field_save'], 10, 1);
-		\add_action('woocommerce_product_options_general_product_data', [$this, 'custom_product_benefits_text_field']);
+		// Product label fields. They print inside the blocks plugin's
+		// "Product details" tab when it is active, otherwise on General.
+		// Four older inputs are gone: the description text, ingredients text,
+		// per-serving text and Canna Facts select were saved but shown nowhere
+		// (their methods stay below so the stored values are still readable).
+		$fieldsHook = \class_exists('\\Delta9DigitalBlocksPlugin\\ProductData\\ProductData')
+			? \Delta9DigitalBlocksPlugin\ProductData\ProductData::PANEL_ACTION
+			: 'woocommerce_product_options_general_product_data';
+
+		\add_action($fieldsHook, [$this, 'custom_product_benefits_text_field']);
 		\add_action('woocommerce_admin_process_product_object', [$this, 'custom_product_benefits_text_field_save'], 10, 1);
-		\add_action('woocommerce_product_options_general_product_data', [$this, 'custom_product_other_ingredients_text_field']);
-		\add_action('woocommerce_admin_process_product_object', [$this, 'custom_product_other_ingredients_text_field_save'], 10, 1);
-		\add_action('woocommerce_product_options_general_product_data', [$this, 'custom_product_cannafacts_select_field']);
-		\add_action('woocommerce_admin_process_product_object', [$this, 'custom_product_cannafacts_select_field_save'], 10, 1);
-		\add_action('woocommerce_product_options_general_product_data', [$this, 'custom_product_per_serving_text_field']);
-		\add_action('woocommerce_admin_process_product_object', [$this, 'custom_product_per_serving_size_text_field_save'], 10, 1);
-		\add_action('woocommerce_product_options_general_product_data', [$this, 'custom_product_serving_size_text_field']);
+		\add_action($fieldsHook, [$this, 'custom_product_serving_size_text_field']);
 		\add_action('woocommerce_admin_process_product_object', [$this, 'custom_product_serving_size_text_field_save'], 10, 1);
-		\add_action('woocommerce_product_options_general_product_data', [$this, 'custom_product_servings_per_container_text_field']);
+		\add_action($fieldsHook, [$this, 'custom_product_servings_per_container_text_field']);
 		\add_action('woocommerce_admin_process_product_object', [$this, 'custom_product_servings_per_container_text_field_save'], 10, 1);
-		\add_action('woocommerce_product_options_general_product_data', [$this, 'custom_product_suggested_use_text_field']);
+		\add_action($fieldsHook, [$this, 'custom_product_other_ingredients_text_field']);
+		\add_action('woocommerce_admin_process_product_object', [$this, 'custom_product_other_ingredients_text_field_save'], 10, 1);
+		\add_action($fieldsHook, [$this, 'custom_product_suggested_use_text_field']);
 		\add_action('woocommerce_admin_process_product_object', [$this, 'custom_product_suggested_use_text_field_save'], 10, 1);
-		\add_action('woocommerce_product_options_general_product_data', [$this, 'custom_product_nutrition_facts_fields']);
+		\add_action($fieldsHook, [$this, 'custom_product_nutrition_facts_fields']);
 		\add_action('woocommerce_admin_process_product_object', [$this, 'custom_product_nutrition_facts_fields_save'], 10, 1);
 		\add_filter('woocommerce_get_item_data', [$this, 'miniCartItemData'], 10, 2);
 		\add_action('woocommerce_before_quantity_input_field', [$this, 'quantityMinusButton']);
@@ -74,7 +75,7 @@ class WooCommerce implements ServiceInterface
 	public function restored_reset_product_template($post_type_args): array
 	{
 		$template = [
-			['eightshift-boilerplate/single-product'],
+			['eightshift-boilerplate/single-product', ['singleProductDescriptionSource' => 'short_description']],
 		];
 
 		// The description/nutrition/gallery row is a synced pattern. Resolve it
@@ -488,110 +489,56 @@ class WooCommerce implements ServiceInterface
 			return $itemData;
 		}
 
-		$productCategories = get_the_terms($productId, 'product_cat');
+		// Same read path as the product card. Without the blocks plugin
+		// there is nothing to add.
+		$facts = '\\Delta9DigitalBlocksPlugin\\ProductData\\ProductFacts';
 
-		if (empty($productCategories) || is_wp_error($productCategories)) {
+		if (!\class_exists($facts)) {
 			return $itemData;
 		}
 
-		// Helper: get child category names under a parent slug.
-		$getChildCats = function (string $parentSlug) use ($productId, $productCategories): array {
-			$parentTerm = get_term_by('slug', $parentSlug, 'product_cat');
-			if (!$parentTerm) {
-				return [];
-			}
+		$names = static fn(string $key): array => \array_column($facts::rows((int) $productId, $key), 'name');
 
-			$children = [];
-			foreach ($productCategories as $cat) {
-				if ($cat->parent === $parentTerm->term_id) {
-					$children[] = $cat;
-				}
-			}
-			return $children;
-		};
-
-		// 1. Ingredients — child category names under "ingredients"
-		$ingredientCats = $getChildCats('ingredients');
-		if (!empty($ingredientCats)) {
-			$names = array_map(function ($cat) {
-				return $cat->name;
-			}, $ingredientCats);
-
+		// 1. Ingredients.
+		if ($ingredients = $names('ingredients')) {
 			$itemData[] = [
 				'key'   => 'Ingredients',
-				'value' => implode(', ', $names),
+				'value' => \implode(', ', $ingredients),
 			];
 		}
 
-		// 2. Nutrition Facts — first line of description from child cats under "nutrition-facts"
-		$nutritionCats = $getChildCats('nutrition-facts');
-		if (!empty($nutritionCats)) {
-			$facts = [];
-			foreach ($nutritionCats as $cat) {
-				$desc = wp_strip_all_tags($cat->description);
-				$lines = array_filter(preg_split('/\r\n|\r|\n/', $desc), function ($line) {
-					return !empty(trim($line));
-				});
-				$lines = array_values($lines);
-				if (!empty($lines)) {
-					$facts[] = trim($lines[0]);
-				}
-			}
+		// 2. Nutrition, e.g. "10 Calories · 2.5 Sugars".
+		$nutrition = \array_map(
+			static fn(array $row): string => \trim(($row['children'][0] ?? '') . ' ' . $row['name']),
+			$facts::rows((int) $productId, 'nutrition-facts')
+		);
 
-			if (!empty($facts)) {
-				$itemData[] = [
-					'key'   => 'Nutrition',
-					'value' => implode(' · ', $facts),
-				];
-			}
+		if ($nutrition) {
+			$itemData[] = [
+				'key'   => 'Nutrition',
+				'value' => \implode(' · ', $nutrition),
+			];
 		}
 
-		// 3. Mood — child category name under "mood"
-		$moodCats = $getChildCats('mood');
-		if (!empty($moodCats)) {
+		// 3. Mood.
+		if ($mood = $names('mood')) {
 			$itemData[] = [
 				'key'   => 'Mood',
-				'value' => $moodCats[0]->name,
+				'value' => $mood[0],
 			];
 		}
 
-		// 4. Active Ingredients — child cats under "active-ingredient-label" with grandchildren for dosage
-		$activeIngredientCats = $getChildCats('active-ingredient-label');
-		if (!empty($activeIngredientCats)) {
-			$activeParts = [];
-			foreach ($activeIngredientCats as $cat) {
-				// Get grandchildren (dosage info)
-				$grandchildren = get_terms([
-					'taxonomy'   => 'product_cat',
-					'hide_empty' => false,
-					'parent'     => $cat->term_id,
-				]);
+		// 4. Active ingredients, e.g. "5mg THC, 5mg CBN".
+		$active = \array_map(
+			static fn(array $row): string => \trim(($row['children'][0] ?? '') . ' ' . $row['name']),
+			$facts::rows((int) $productId, 'active-ingredients')
+		);
 
-				if (!empty($grandchildren) && !is_wp_error($grandchildren)) {
-					// Check product is assigned to these grandchildren
-					$productCatIds = array_map(function ($c) {
-						return $c->term_id;
-					}, $productCategories);
-
-					foreach ($grandchildren as $gc) {
-						if (in_array($gc->term_id, $productCatIds, true)) {
-							$parts = explode(' ', $gc->name);
-							$dose = $parts[0] ?? '';
-							$compound = $parts[1] ?? $cat->name;
-							$activeParts[] = $dose . ' ' . $compound;
-						}
-					}
-				} else {
-					$activeParts[] = $cat->name;
-				}
-			}
-
-			if (!empty($activeParts)) {
-				$itemData[] = [
-					'key'   => 'Active',
-					'value' => implode(', ', $activeParts),
-				];
-			}
+		if ($active) {
+			$itemData[] = [
+				'key'   => 'Active',
+				'value' => \implode(', ', $active),
+			];
 		}
 
 		return $itemData;

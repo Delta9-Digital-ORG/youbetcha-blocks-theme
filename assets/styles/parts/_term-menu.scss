@@ -1,0 +1,81 @@
+// Menus built from terms.
+//
+// The Sub-navigation pattern (header mega menu and footer) lists moods,
+// strengths and "Shop by Need" with the core Terms List block, so a new mood,
+// feeling, strength or tag appears in the menu without editing the pattern.
+// These rules make those lists look like the hand-typed links they replace.
+
+.yb-term-menu {
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	li {
+		margin: 0;
+	}
+
+	a {
+		color: inherit;
+		font-family: var(--wp--preset--font-family--poppins);
+		font-size: var(--wp--preset--font-size--md);
+		font-weight: 700;
+		text-decoration: none;
+
+		&:hover,
+		&:focus-visible {
+			text-decoration: underline;
+		}
+	}
+
+	// One link per line, same rhythm as the paragraphs they replace.
+	.children > li,
+	&__needs > li {
+		margin-block-start: 0.75em;
+	}
+}
+
+// Moods: one column per mood, the mood as a boxed heading, feelings below.
+.yb-term-menu__moods {
+	align-items: flex-start;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wp--preset--spacing--80);
+
+	> li {
+		white-space: nowrap;
+	}
+
+	> li > a {
+		border: 4px solid currentcolor;
+		border-radius: 8px;
+		display: inline-block;
+		font-family: var(--wp--preset--font-family--ddc-hardware);
+		font-size: var(--wp--preset--font-size--lg);
+		padding-inline: var(--wp--preset--spacing--30);
+		text-align: center;
+		text-transform: uppercase;
+
+		&:hover,
+		&:focus-visible {
+			text-decoration: none;
+		}
+	}
+}
+
+// Strengths: one flat list ("5mg THC"). The cannabinoid itself is not a
+// menu entry; its amounts are, and each prints with the cannabinoid's name.
+.yb-term-menu__strengths {
+	> li > a {
+		display: none;
+	}
+
+	> li:first-child > .children > li:first-child {
+		margin-block-start: 0;
+	}
+}
+
+.yb-term-menu__needs > li:first-child {
+	margin-block-start: 0;
+}
