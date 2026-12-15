@@ -194,35 +194,16 @@
 	}
 }
 
-// Rotator — the script adds `.is-rotating` (so with no JS, and in the editor,
-// every review stays stacked and visible). Reviews share one grid cell so the
-// rotator holds the tallest review's height and nothing below it jumps.
-.yb-review-rotator.is-rotating {
-	display: grid;
-	align-items: center;
+// Rotator cells (global "Ratings" pattern on the homepage) no longer rotate:
+// each cell shows only its first review. The other reviews stay in the markup
+// (and in the editor, which doesn't load this stylesheet) so rotation can come
+// back later without re-entering content.
+.yb-review-rotator {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
 
-	> .yb-review {
-		grid-area: 1 / 1;
-		margin: 0;
-		opacity: 0;
-		visibility: hidden;
-
-		&.is-active {
-			opacity: 1;
-			visibility: visible;
-		}
-	}
-
-	// Fades switch on a frame after setup (`.is-animated`) so the stacked
-	// reviews don't all fade out at once on page load. The outgoing review
-	// fades out before the next one fades in, so the two never overlap.
-	@media (prefers-reduced-motion: no-preference) {
-		&.is-animated > .yb-review {
-			transition: opacity 0.5s ease, visibility 0s linear 0.5s;
-
-			&.is-active {
-				transition: opacity 0.5s ease 0.5s, visibility 0s linear 0.5s;
-			}
-		}
+	> .yb-review:not(:first-child) {
+		display: none;
 	}
 }
