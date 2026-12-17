@@ -244,3 +244,100 @@ document.addEventListener('DOMContentLoaded', () => {
 		closeMegaMenu();
 	});
 });
+// Review rotators (.yb-review-rotator): fade through each cell's reviews in
+// order. Every rotator on the page gets its own interval and start offset so
+// neighboring cells never change in unison. Pauses while hovered.
+document.addEventListener('DOMContentLoaded', () => {
+	document.querySelectorAll('.yb-review-rotator').forEach((rotator, index) => {
+		const reviews = Array.from(rotator.querySelectorAll(':scope > .yb-review'));
+		if (reviews.length < 2) return;
+
+		// 6s, 7s, 8s, 6.5s, 7.5s, 8.5s… and a staggered first change.
+		const interval = 6000 + (index % 3) * 1000 + (Math.floor(index / 3) % 2) * 500;
+		const startDelay = 1500 + index * 900;
+
+		let current = 0;
+		let paused = false;
+
+		const show = (next) => {
+			current = next % reviews.length;
+			reviews.forEach((review, i) => {
+				const active = i === current;
+				review.classList.toggle('is-active', active);
+				review.setAttribute('aria-hidden', active ? 'false' : 'true');
+			});
+		};
+
+		const tick = (delay) => {
+			setTimeout(() => {
+				if (!paused) show(current + 1);
+				tick(interval);
+			}, delay);
+		};
+
+		rotator.addEventListener('pointerenter', () => { paused = true; });
+		rotator.addEventListener('pointerleave', () => { paused = false; });
+
+		rotator.classList.add('is-rotating');
+		show(0);
+		requestAnimationFrame(() => {
+			requestAnimationFrame(() => rotator.classList.add('is-animated'));
+		});
+		tick(startDelay);
+	});
+});
+
+// Product-page review cards (.yb-reviews__list): quotes clamp to 5 lines in
+// CSS; add a Read more / Show less toggle to the ones that actually overflow.
+(() => {
+	const lists = document.querySelectorAll('.yb-reviews .yb-reviews__list');
+	if (!lists.length) return;
+
+	let count = 0;
+
+	const setup = (card) => {
+		const quote = card.querySelector('.yb-review__quote');
+		if (!quote || card.querySelector('.yb-review__toggle')) return;
+		if (quote.scrollHeight <= quote.clientHeight + 1) return; // Not clamped.
+
+		if (!quote.id) {
+			count += 1;
+			quote.id = `yb-review-quote-${count}`;
+		}
+
+		const btn = document.createElement('button');
+		btn.type = 'button';
+		btn.className = 'yb-review__toggle';
+		btn.setAttribute('aria-controls', quote.id);
+		btn.setAttribute('aria-expanded', 'false');
+		btn.textContent = 'Read more';
+		btn.addEventListener('click', () => {
+			const open = card.classList.toggle('is-expanded');
+			btn.setAttribute('aria-expanded', String(open));
+			btn.textContent = open ? 'Show less' : 'Read more';
+		});
+		quote.after(btn);
+	};
+
+	const run = () => lists.forEach((list) => {
+		list.querySelectorAll(':scope > .yb-review').forEach(setup);
+	});
+
+	if (document.fonts?.ready) {
+		document.fonts.ready.then(run);
+	} else {
+		run();
+	}
+
+	// A quote can start or stop overflowing when the width changes.
+	let timer;
+	window.addEventListener('resize', () => {
+		clearTimeout(timer);
+		timer = setTimeout(() => {
+			document
+				.querySelectorAll('.yb-reviews .yb-review:not(.is-expanded) .yb-review__toggle')
+				.forEach((btn) => btn.remove());
+			run();
+		}, 200);
+	}, { passive: true });
+})();
