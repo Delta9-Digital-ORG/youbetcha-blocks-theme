@@ -65,6 +65,67 @@
 			.wp-block-mfb-meta-field-block > div {
 				text-transform: capitalize;
 			}
+
+			// Claims icons (Products → Claims) under the ingredient list:
+			// two to a row, icon over name. Eightshift's wrapper starts its
+			// inner at column 2; span the full grid so the icons line up with
+			// the text above.
+			.wrapper:has(.product-category-icon-container) > .wrapper__inner {
+				grid-column: 1 / -1;
+			}
+
+			// Every cell the same height (the tallest name sets it) and every
+			// icon the same size, so the icons sit on one line in each row.
+			.block-product-category:has(> .product-category-icon-container) {
+				display: grid;
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+				grid-auto-rows: 1fr;
+				gap: 16px 12px;
+				margin-top: var(--wp--preset--spacing--30);
+
+				.product-category-icon-container {
+					flex-direction: column;
+					align-items: center;
+					justify-content: flex-start;
+					gap: 6px;
+					padding: 0;
+					text-align: center;
+
+					svg,
+					img {
+						flex: none;
+						width: 88px;
+						max-width: 100%;
+						height: 88px;
+					}
+
+					// Icons are uploaded as black line art. Paint that black in
+					// the brand green so every icon matches the Grown in
+					// Minnesota badge. Fills that aren't black (none, images,
+					// gradients) are left as they are.
+					svg :where([fill="#000000"], [fill="#000"], [fill="black"]) {
+						fill: var(--wp--preset--color--primary);
+					}
+
+					.product-category-name {
+						font-size: 12px;
+						font-weight: 600;
+						line-height: 1.25;
+					}
+				}
+
+				// The Grown in Minnesota badge spells out its own name, so the
+				// label under it is hidden. It stays in the page for screen
+				// readers.
+				.product-category-icon-container--grown-in-minnesota .product-category-name {
+					position: absolute;
+					width: 1px;
+					height: 1px;
+					overflow: hidden;
+					clip-path: inset(50%);
+					white-space: nowrap;
+				}
+			}
 		}
 	}
 	
