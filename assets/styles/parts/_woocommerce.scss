@@ -55,6 +55,14 @@
 	max-width: 100%;
 }
 
+// The site footer renders on store pages too, and must look the same there
+// as everywhere else. A px cap makes an image incompressible in flex layout:
+// the "Site by" logo (243px SVG in a 25px flex slot) could no longer shrink
+// and blew up to full size on every archive, cart, and account page.
+footer.wp-block-template-part img {
+	max-width: 100%;
+}
+
 // An editor who sized an image in the editor meant it — `is-resized` is the
 // class core adds when they do. The 280px cap was silently overriding that
 // intent: the You Betcha wordmark is placed at 1450px and was rendering at 280.
@@ -144,6 +152,22 @@ figure.wp-block-post-featured-image {
 			width: 100%;
 			max-width: 500px;
 			min-width: 250px;
+		}
+
+		// Stack the Description / Nutritional facts / Benefits tabs —
+		// three-across they crush to ~109px each and wrap their labels.
+		// The buttons' desktop flex: 1 0 0 would distribute the column's
+		// height instead of its width, so reset them to natural height.
+		&__tabs {
+			flex-direction: column;
+			width: 100%;
+			max-width: 500px;
+			min-width: 250px;
+
+			button {
+				flex: 0 0 auto;
+				width: 100%;
+			}
 		}
 
 		&__panelCard {
