@@ -103,21 +103,31 @@ figure.wp-block-post-featured-image {
 // viewport — so the single-column layout takes over there.
 @include bp-down(xl) {
 	.yb-single-product {
+		// Single column, in shopping order: flavor buttons, the product,
+		// its Add to Cart card, then the tabs (awards and the wordmark
+		// close the block). The buy card lives in the purchase zone and
+		// the rest in the hero zone, so both zones — and the purchase top
+		// row — are flattened with display: contents and their children
+		// ordered directly on __inner.
 		&__inner {
 			padding-right: 20px;
 			padding-left: 20px;
+			align-items: center;
+			gap: 40px;
 		}
 
-		// Single column: hero can first, then flavors, then the tab panel.
-		&__hero {
-			grid-template-columns: minmax(0, 1fr);
-			justify-items: center;
-			min-height: 0;
-			row-gap: 40px;
+		&__hero,
+		&__purchase,
+		&__purchaseTop {
+			display: contents;
+		}
+
+		&__flavors {
+			order: 1;
 		}
 
 		&__heroImage {
-			order: 1;
+			order: 2;
 			// The theme-wide `.woocommerce img { height: auto }` outruns the
 			// block's `height: 100%` on load order, so the can renders taller
 			// than the authored 500px box; let the box track the image instead
@@ -125,17 +135,18 @@ figure.wp-block-post-featured-image {
 			height: auto;
 		}
 
+		// Wrapping flex rows instead of the desktop grid, so every row —
+		// the short last one included — centers under the one above.
 		&__flavors {
-			order: 2;
-			width: auto;
-			max-width: 100%;
-			grid-template-columns: repeat(3, minmax(90px, 125px));
-			gap: 40px 24px;
+			display: flex;
+			flex-wrap: wrap;
 			justify-content: center;
+			width: 100%;
+			max-width: 423px; // three 125px cards + two 24px gaps
+			gap: 40px 24px;
 
-			// The desktop half-column nudge that centers the orphan row
-			// assumes fixed 125px tracks; with flexible tracks it just
-			// misaligns the grid.
+			// The desktop half-column nudge for the orphan row is a grid
+			// trick; flex centering handles it now.
 			> :nth-child(4),
 			> :nth-child(5) {
 				grid-column: auto;
@@ -143,12 +154,19 @@ figure.wp-block-post-featured-image {
 			}
 		}
 
+		// A third of the row (less the two 24px gaps, and 1px of slack so
+		// subpixel rounding can't push the third card to the next line),
+		// capped at the 125px desktop card, so phones keep 3 + 2.
+		// min-width: 0 lets the card shrink below its label's min-content.
 		&__flavorCard {
+			flex: 0 0 calc((100% - 49px) / 3);
 			width: auto;
+			min-width: 0;
+			max-width: 125px;
 		}
 
 		&__panel {
-			order: 3;
+			order: 4;
 			width: 100%;
 			max-width: 500px;
 			min-width: 250px;
@@ -176,15 +194,23 @@ figure.wp-block-post-featured-image {
 			min-width: 250px;
 		}
 
-		&__purchaseTop {
-			flex-wrap: wrap;
+		&__awards {
+			order: 5;
+			justify-content: center;
+
+			&:empty {
+				display: none;
+			}
 		}
 
-		&__awards {
-			justify-content: center;
+		&__badge {
+			order: 6;
 		}
+
 
 		&__buyCardWrap {
+			order: 3;
+			max-width: 500px;
 			// The sticky-buyCard JS writes the card's desktop dimensions
 			// inline onto the wrap; in the stacked layout the card is
 			// never pinned, so the placeholder must not reserve them.
@@ -208,7 +234,15 @@ figure.wp-block-post-featured-image {
 			flex-wrap: wrap;
 		}
 
+		// Mood box beside the price rather than under it.
+		&__price {
+			flex-direction: row;
+			align-items: center;
+			gap: 12px;
+		}
+
 		&__wordmark {
+			order: 7;
 			margin-left: 0;
 			margin-bottom: -0.3em;
 			font-size: clamp(44px, 11vw, 84px);
