@@ -245,7 +245,10 @@ figure.wp-block-post-featured-image {
 			order: 7;
 			margin-left: 0;
 			margin-bottom: -0.3em;
-			font-size: clamp(44px, 11vw, 84px);
+			// The wordmark only wraps at spaces (hyphens carry a word
+			// joiner), so its longest hyphenated run must fit on a phone:
+			// "Sour-Pink-Lemonade" at a 44px floor ran 16px off a 375 screen.
+			font-size: clamp(32px, 10vw, 84px);
 		}
 	}
 }
