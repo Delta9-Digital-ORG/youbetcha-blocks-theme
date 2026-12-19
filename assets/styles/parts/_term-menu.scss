@@ -75,11 +75,11 @@
 // columns of strengths under the other two. Doubled class: the group's flex
 // layout comes from WordPress's own layout classes.
 .yb-term-menu.yb-term-menu {
-	--yb-term-menu-gap: var(--wp--preset--spacing--80);
+	--yb-term-menu-gap: 0;
 
 	align-items: start;
 	display: grid;
-	gap: var(--wp--preset--spacing--70) var(--yb-term-menu-gap);
+	gap: var(--wp--preset--spacing--50) var(--yb-term-menu-gap);
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 
 	> * {
