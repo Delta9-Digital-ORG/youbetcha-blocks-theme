@@ -38,11 +38,6 @@
 
 // Moods: one column per mood, the mood as a boxed heading, feelings below.
 .yb-term-menu__moods {
-	align-items: flex-start;
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--wp--preset--spacing--80);
-
 	> li {
 		white-space: nowrap;
 	}
@@ -60,6 +55,72 @@
 		&:hover,
 		&:focus-visible {
 			text-decoration: none;
+		}
+	}
+}
+
+// Two rows on three equal columns:
+//
+//   DAYTIME        ANYTIME        NIGHTTIME
+//   Shop by Need   Strength ----------------
+//
+// The moods list spans the row and hands its three items to the parent
+// grid (subgrid), so Shop by Need lines up under the first mood and the two
+// columns of strengths under the other two. Doubled class: the group's flex
+// layout comes from WordPress's own layout classes.
+.yb-term-menu.yb-term-menu {
+	--yb-term-menu-gap: var(--wp--preset--spacing--80);
+
+	align-items: start;
+	display: grid;
+	gap: var(--wp--preset--spacing--70) var(--yb-term-menu-gap);
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+
+	> * {
+		margin: 0;
+	}
+
+	.yb-term-menu__moods {
+		display: grid;
+		gap: inherit;
+		grid-column: 1 / -1;
+		grid-template-columns: subgrid;
+	}
+
+	.yb-term-menu__needs-group {
+		grid-column: 1;
+	}
+
+	.yb-term-menu__strengths-group {
+		grid-column: 2 / span 2;
+	}
+
+	// Strengths flow down two columns, the same width and gap as the mood
+	// columns above. A cannabinoid's amounts stay together.
+	.yb-term-menu__strengths {
+		column-count: 2;
+		column-gap: var(--yb-term-menu-gap);
+
+		> li {
+			break-inside: avoid;
+		}
+
+		// Space below each line instead of above, so the top line of the
+		// second column sits level with the first.
+		.children > li {
+			margin-block: 0;
+			padding-block-end: 0.75em;
+		}
+	}
+
+	// Phones: one column, moods stacked, then Shop by Need, then Strength
+	// (still two columns, the amounts are short).
+	@media (max-width: 599px) {
+		grid-template-columns: minmax(0, 1fr);
+
+		.yb-term-menu__needs-group,
+		.yb-term-menu__strengths-group {
+			grid-column: 1;
 		}
 	}
 }
