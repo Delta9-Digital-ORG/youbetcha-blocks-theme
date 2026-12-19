@@ -29,9 +29,15 @@
 		}
 	}
 
-	// One link per line, same rhythm as the paragraphs they replace.
+	// One link per line, a little space below each.
 	.children > li,
 	&__needs > li {
+		margin-block: 0;
+		padding-block-end: 0.25em;
+	}
+
+	// Room between a boxed mood heading and its first feeling.
+	&__moods > li > .children {
 		margin-block-start: 0.75em;
 	}
 }
@@ -104,13 +110,6 @@
 		> li {
 			break-inside: avoid;
 		}
-
-		// Space below each line instead of above, so the top line of the
-		// second column sits level with the first.
-		.children > li {
-			margin-block: 0;
-			padding-block-end: 0.75em;
-		}
 	}
 
 	// Phones: one column, moods stacked, then Shop by Need, then Strength
@@ -131,12 +130,4 @@
 	> li > a {
 		display: none;
 	}
-
-	> li:first-child > .children > li:first-child {
-		margin-block-start: 0;
-	}
-}
-
-.yb-term-menu__needs > li:first-child {
-	margin-block-start: 0;
 }
