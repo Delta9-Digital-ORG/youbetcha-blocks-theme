@@ -969,6 +969,36 @@
 	}
 }
 
+// Equal-height rows: line up Add to Cart across a row. The pack-size
+// picker only renders for products with pack options (drinks), so a gummy
+// beside two drinks had its button ~54px higher. Each grid item already
+// stretches to the row height; make it a column, let the price/picker/
+// button group take the leftover height, and push the button to its
+// bottom. space-between (not margin-top: auto) keeps the 0.8rem block gap
+// above the button. `> *` width: the constrained layout's auto inline
+// margins would otherwise shrink-wrap flex items. The `:not(.product-card)`
+// guard targets the DB archive templates, where the buy controls sit in a
+// sibling group after the card.
+.wp-block-woocommerce-product-collection .wc-block-product-template .wc-block-product {
+	display: flex;
+	flex-direction: column;
+
+	> * {
+		width: 100%;
+	}
+
+	> :not(.product-card):has(.block-product-count-button) {
+		display: flex;
+		flex-direction: column;
+		flex-grow: 1;
+		justify-content: space-between;
+
+		> * {
+			width: 100%;
+		}
+	}
+}
+
 // ─────────────────────────────────────────────────────────────────────────
 // Responsive: product cards on tablet & phone.
 //
